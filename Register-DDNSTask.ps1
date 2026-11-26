@@ -1,15 +1,14 @@
 #Requires -Version 7
-#Requires -RunAsAdministrator
 <#
 .SYNOPSIS
     DDNSスクリプトをタスクスケジューラーに登録するスクリプト
 
 .DESCRIPTION
     Update-DDNS.ps1を指定間隔で実行するタスクを登録します。
-    管理者権限が必要です。
+    管理者権限が必要な場合は、UACで承認を求めて起動し直します。
 
 .NOTES
-    このスクリプトは管理者としてPowerShell 7で実行してください。
+    このスクリプトはWindows上のPowerShell 7で実行してください。
 #>
 
 # ============================================
@@ -41,7 +40,27 @@ if (-not (Test-Path $ScriptPath)) {
 # 管理者権限の確認
 $isAdmin = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $isAdmin) {
-    Exit-WithError "このスクリプトは管理者として実行する必要があります"
+    try {
+        $process = Start-Process `
+            -FilePath (Join-Path $PSHOME 'pwsh.exe') `
+            -ArgumentList ('-NoProfile -File "{0}"' -f $PSCommandPath) `
+            -WorkingDirectory $PSScriptRoot `
+            -Verb RunAs `
+            -Wait `
+            -PassThru `
+            -ErrorAction Stop
+    }
+    catch {
+        Exit-WithError "UACによる起動に失敗しました: $($_.Exception.Message)"
+    }
+
+    if ($process.ExitCode -eq 0) {
+        Write-Host "タスク '$TaskName' が正常に登録されました" -ForegroundColor Green
+    }
+    else {
+        Write-Host "エラー: タスク '$TaskName' の登録に失敗しました (終了コード: $($process.ExitCode))" -ForegroundColor Red
+    }
+    exit $process.ExitCode
 }
 
 # ============================================
@@ -90,7 +109,8 @@ try {
         -Trigger $trigger `
         -Principal $principal `
         -Settings $settings `
-        -Force
+        -Force `
+        -ErrorAction Stop
 
     Write-Host ""
     Write-Host "========================================" -ForegroundColor Green

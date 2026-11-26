@@ -72,13 +72,13 @@ pwsh -File .\Update-DDNS.ps1
 
 ### 5. タスクスケジューラーに登録する
 
-管理者として PowerShell 7 を開き、次を実行します。既定では 5 分ごとに実行されます（間隔は `Register-DDNSTask.ps1` の `$TaskIntervalMinutes` で変更できます）。
+PowerShell 7 で次を実行します。通常のウィンドウから実行すると UAC が表示されるので、承認すると管理者権限でタスクを登録します。既定では 5 分ごとに実行されます（間隔は `Register-DDNSTask.ps1` の `$TaskIntervalMinutes` で変更できます）。
 
 ```powershell
 .\Register-DDNSTask.ps1
 ```
 
-タスクはログオンしていなくても実行されるよう S4U で登録されます。AWS CLI の認証情報は、登録したユーザーの `%USERPROFILE%\.aws` から読み込まれます。
+タスクは、登録時に管理者権限で実行したユーザーのアカウントで、ログオンしていなくても実行されるよう S4U で登録されます。UAC で別の管理者アカウントの資格情報を入力した場合は、そのアカウントでタスクが実行されます。AWS CLI の認証情報は、タスクを実行するユーザーの `%USERPROFILE%\.aws` から読み込まれます。
 
 登録したタスクを削除するには次を実行します。
 
